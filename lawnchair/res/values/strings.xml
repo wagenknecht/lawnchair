@@ -900,6 +900,13 @@
     <string name="label_voice_search">Voice Search</string>
 
     <!-- App drawer settings -->
+    <string name="app_drawer_sort_order_label">Sort order</string>
+    <string name="app_drawer_sort_alphabetical">Alphabetical</string>
+    <string name="app_drawer_sort_usage_duration">Usage duration</string>
+    <string name="app_drawer_sort_usage_frequency">Usage frequency</string>
+    <string name="missing_usage_access_drawer_sort_desc">To sort the app drawer by usage, turn on usage access for <xliff:g id="name" example="Lawnchair">%1$s</xliff:g></string>
+    <string name="hide_apps_on_home_screen_label">Hide apps on home screen</string>
+    <string name="hide_apps_on_home_screen_description">Hide apps already placed on your home screen, dock, or folders from the app drawer. They remain searchable.</string>
     <string name="hidden_apps_label">Hidden apps</string>
 
     <string name="pref_all_apps_bulk_icon_loading_title">Load apps in bulk</string>

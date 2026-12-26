@@ -52,6 +52,7 @@ import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.widget.model.WidgetsListBaseEntry
 import java.io.PrintWriter
 import java.util.Collections
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.function.Predicate
 import javax.inject.Inject
 import javax.inject.Provider
@@ -93,6 +94,18 @@ constructor(
     @JvmField val stringCache = StringCache()
 
     private val repo = if (Flags.modelRepository()) homeDataProvider.get() else null
+
+    private val workspaceDataListeners = CopyOnWriteArraySet<(WorkspaceData) -> Unit>()
+
+    fun addWorkspaceDataListener(listener: (WorkspaceData) -> Unit) {
+        workspaceDataListeners.add(listener)
+        val snapshot = synchronized(this) { mutableWorkspaceData.copy() }
+        listener(snapshot)
+    }
+
+    fun removeWorkspaceDataListener(listener: (WorkspaceData) -> Unit) {
+        workspaceDataListeners.remove(listener)
+    }
 
     /** Id when the model was last bound */
     @JvmField var lastBindId: Int = 0
@@ -160,9 +173,13 @@ constructor(
     }
 
     private fun updateHomeRepository() {
-        if (Flags.modelRepository() && repo != null) {
-            repo.dispatchChange(mutableWorkspaceData.copy())
+        val hasRepo = Flags.modelRepository() && repo != null
+        if (!hasRepo && workspaceDataListeners.isEmpty()) return
+        val snapshot = mutableWorkspaceData.copy()
+        if (hasRepo) {
+            repo?.dispatchChange(snapshot)
         }
+        workspaceDataListeners.forEach { it(snapshot) }
     }
 
     @JvmOverloads

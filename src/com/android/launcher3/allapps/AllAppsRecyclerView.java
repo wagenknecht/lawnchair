@@ -198,6 +198,13 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
                 mApps.getFastScrollerSections();
         int count = fastScrollSections.size();
         if (count == 0) {
+            int itemCount = mApps.getAdapterItems().size();
+            if (itemCount == 0) {
+                return "";
+            }
+            int targetPosition = Utilities.boundToRange(
+                    (int) (touchFraction * itemCount), 0, itemCount - 1);
+            scrollToPosition(targetPosition);
             return "";
         }
         int index = Utilities.boundToRange((int) (touchFraction * count), 0, count - 1);
@@ -332,6 +339,10 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     public void setLettersToScrollLayout(
             List<AlphabeticalAppsList.FastScrollSectionInfo> fastScrollSections) {
         if (fastScrollSections.isEmpty()) {
+            if (mLetterList != null) {
+                mLetterList.removeAllViews();
+                mLetterList.setVisibility(GONE);
+            }
             return;
         }
         if (mLetterList != null) {
