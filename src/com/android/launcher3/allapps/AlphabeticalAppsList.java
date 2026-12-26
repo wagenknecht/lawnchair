@@ -49,6 +49,7 @@ import com.android.launcher3.views.ActivityContext;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -116,7 +117,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
     private final SpannableString mPrivateProfileAppScrollerBadge;
     private final SpannableString mPrivateProfileDividerBadge;
     private BaseAllAppsAdapter<T> mAdapter;
-    private AppInfoComparator mAppNameComparator;
+    protected AppInfoComparator mAppNameComparator;
     private int mNumAppsPerRowAllApps;
     private int mNumAppRowsInAdapter;
     public Predicate<ItemInfo> mItemFilter;
@@ -151,6 +152,14 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
     public void updateItemFilter(Predicate<ItemInfo> itemFilter) {
         this.mItemFilter = itemFilter;
         onAppsUpdated();
+    }
+
+    protected Comparator<AppInfo> getAppComparator() {
+        return mAppNameComparator;
+    }
+
+    protected boolean isAlphabeticalOrder() {
+        return true;
     }
 
     /**
@@ -257,13 +266,15 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                         .filter(mPrivateProviderManager.getItemInfoMatcher());
             }
         }
-        appSteam = appSteam.sorted(mAppNameComparator);
-        privateAppStream = privateAppStream.sorted(mAppNameComparator);
+        Comparator<AppInfo> appComparator = getAppComparator();
+        appSteam = appSteam.sorted(appComparator);
+        privateAppStream = privateAppStream.sorted(appComparator);
 
         // As a special case for some languages (currently only Simplified Chinese), we may need to
         // coalesce sections
         Locale curLocale = mActivityContext.getResources().getConfiguration().locale;
-        boolean localeRequiresSectionSorting = curLocale.equals(Locale.SIMPLIFIED_CHINESE);
+        boolean localeRequiresSectionSorting =
+                isAlphabeticalOrder() && curLocale.equals(Locale.SIMPLIFIED_CHINESE);
         if (localeRequiresSectionSorting) {
             // Compute the section headers. We use a TreeMap with the section name comparator to
             // ensure that the sections are ordered when we iterate over it later
@@ -500,17 +511,19 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                 mAdapterItems.add(AdapterItem.asApp(info));
             }
 
-            String sectionName = info.sectionName;
-            // Create a new section if the section names do not match
-            if (!sectionName.equals(lastSectionName)) {
-                Log.d(TAG, "addAppsWithSections: adding sectionName: " + sectionName
-                    + " with appInfoTitle: " + info.title);
-                lastSectionName = sectionName;
-                boolean usePrivateAppScrollerBadge = !Flags.letterFastScroller() && hasPrivateApps;
-                FastScrollSectionInfo sectionInfo = new FastScrollSectionInfo(
-                        usePrivateAppScrollerBadge ?
-                                mPrivateProfileAppScrollerBadge : sectionName, position);
-                mFastScrollerSections.add(sectionInfo);
+            if (isAlphabeticalOrder()) {
+                String sectionName = info.sectionName;
+                // Create a new section if the section names do not match
+                if (!sectionName.equals(lastSectionName)) {
+                    Log.d(TAG, "addAppsWithSections: adding sectionName: " + sectionName
+                        + " with appInfoTitle: " + info.title);
+                    lastSectionName = sectionName;
+                    boolean usePrivateAppScrollerBadge = !Flags.letterFastScroller() && hasPrivateApps;
+                    FastScrollSectionInfo sectionInfo = new FastScrollSectionInfo(
+                            usePrivateAppScrollerBadge ?
+                                    mPrivateProfileAppScrollerBadge : sectionName, position);
+                    mFastScrollerSections.add(sectionInfo);
+                }
             }
             position++;
         }

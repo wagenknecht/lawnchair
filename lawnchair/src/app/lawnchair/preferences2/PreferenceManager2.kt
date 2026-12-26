@@ -28,6 +28,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.lawnchair.allapps.AppDrawerSortMode
 import app.lawnchair.animation.FolderAnimationSpeed
 import app.lawnchair.data.Converters
 import app.lawnchair.font.FontCache
@@ -343,6 +344,18 @@ class PreferenceManager2 @Inject constructor(
     val hiddenApps = preference(
         key = stringSetPreferencesKey(name = "hidden_apps"),
         defaultValue = setOf(),
+    )
+
+    val appDrawerSortMode = preference(
+        key = stringPreferencesKey(name = "app_drawer_sort_mode"),
+        defaultValue = AppDrawerSortMode.ALPHABETICAL,
+        parse = AppDrawerSortMode::fromString,
+        save = AppDrawerSortMode::toString,
+    )
+
+    val hideAppsOnHomeScreen = preference(
+        key = booleanPreferencesKey(name = "hide_apps_on_home_screen"),
+        defaultValue = false,
     )
 
     val roundedWidgets = preference(

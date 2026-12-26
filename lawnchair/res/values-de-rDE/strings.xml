@@ -703,6 +703,13 @@
     <string name="label_lens">Google Lens</string>
     <string name="label_voice_search">Sprachsuche</string>
     <!-- App drawer settings -->
+    <string name="app_drawer_sort_order_label">Sortierung</string>
+    <string name="app_drawer_sort_alphabetical">Alphabetisch</string>
+    <string name="app_drawer_sort_usage_duration">Nutzungsdauer</string>
+    <string name="app_drawer_sort_usage_frequency">Nutzungshäufigkeit</string>
+    <string name="missing_usage_access_drawer_sort_desc">Um den App-Drawer nach Nutzung zu sortieren, aktiviere den Nutzungszugriff für <xliff:g id="name" example="Lawnchair">%1$s</xliff:g></string>
+    <string name="hide_apps_on_home_screen_label">Apps vom Homescreen ausblenden</string>
+    <string name="hide_apps_on_home_screen_description">Blendet Apps aus dem App-Drawer aus, die sich bereits auf dem Homescreen, im Dock oder in Ordnern befinden. Sie bleiben über die Suche auffindbar.</string>
     <string name="hidden_apps_label">Versteckte Apps</string>
     <string name="pref_all_apps_bulk_icon_loading_title">Apps auf einmal laden</string>
     <string name="pref_all_apps_bulk_icon_loading_description">Symbole auf einmal statt einzeln laden und anzeigen</string>

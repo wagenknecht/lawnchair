@@ -16,6 +16,9 @@
 
 package app.lawnchair.ui.preferences.destinations
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,19 +33,31 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import app.lawnchair.allapps.AppDrawerSortMode
+import app.lawnchair.allapps.AppDrawerUsageStatsProvider
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
+import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppDrawerHapticFeedbackPreference
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
+import app.lawnchair.ui.preferences.components.PermissionDialog
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
+import app.lawnchair.ui.preferences.components.controls.ListPreference
+import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreferenceWithPreview
@@ -52,6 +67,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.navigation.AppDrawerHiddenApps
 import app.lawnchair.ui.preferences.navigation.Predictions
+import app.lawnchair.util.lifecycleState
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 
@@ -83,6 +99,12 @@ fun AppDrawerPreferences(
         }
         val hiddenApps = prefs2.hiddenApps.getAdapter().state.value
         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {
+            AppDrawerSortOrderPreference(prefs2 = prefs2)
+            SwitchPreference(
+                label = stringResource(id = R.string.hide_apps_on_home_screen_label),
+                description = stringResource(id = R.string.hide_apps_on_home_screen_description),
+                adapter = prefs2.hideAppsOnHomeScreen.getAdapter(),
+            )
             NavigationActionPreference(
                 label = stringResource(id = R.string.hidden_apps_label),
                 destination = AppDrawerHiddenApps,
@@ -211,6 +233,99 @@ fun AppDrawerPreferences(
                 adapter = prefs2.showScrollbar.getAdapter(),
             )
         }
+    }
+}
+
+@Composable
+private fun AppDrawerSortOrderPreference(
+    prefs2: PreferenceManager2,
+) {
+    val context = LocalContext.current
+    val sortModeAdapter = prefs2.appDrawerSortMode.getAdapter()
+    var hasUsageStatsPermission by remember {
+        mutableStateOf(AppDrawerUsageStatsProvider.hasUsageStatsPermission(context))
+    }
+    var pendingSortMode by remember { mutableStateOf<AppDrawerSortMode?>(null) }
+    var showPermissionDialog by remember { mutableStateOf(false) }
+
+    val resumed = lifecycleState().isAtLeast(Lifecycle.State.RESUMED)
+    if (resumed) {
+        DisposableEffect(context) {
+            val granted = AppDrawerUsageStatsProvider.hasUsageStatsPermission(context)
+            hasUsageStatsPermission = granted
+            if (granted) {
+                pendingSortMode?.let { mode ->
+                    sortModeAdapter.onChange(mode)
+                    pendingSortMode = null
+                }
+            }
+            onDispose {}
+        }
+    }
+
+    val entries = remember {
+        AppDrawerSortMode.entries.map { mode ->
+            ListPreferenceEntry(
+                value = mode,
+                label = { stringResource(id = mode.labelRes) },
+            )
+        }
+    }
+
+    val currentMode = sortModeAdapter.state.value
+    val effectiveMode = if (currentMode.requiresUsageAccess && !hasUsageStatsPermission) {
+        AppDrawerSortMode.ALPHABETICAL
+    } else {
+        currentMode
+    }
+
+    ListPreference(
+        entries = entries,
+        value = effectiveMode,
+        onValueChange = { selected ->
+            if (!selected.requiresUsageAccess || hasUsageStatsPermission) {
+                pendingSortMode = null
+                sortModeAdapter.onChange(selected)
+            } else {
+                pendingSortMode = selected
+                showPermissionDialog = true
+            }
+        },
+        label = stringResource(id = R.string.app_drawer_sort_order_label),
+        description = if (currentMode.requiresUsageAccess && !hasUsageStatsPermission) {
+            stringResource(id = R.string.missing_usage_access_label)
+        } else {
+            null
+        },
+    )
+
+    if (showPermissionDialog) {
+        PermissionDialog(
+            title = stringResource(id = R.string.missing_usage_access_label),
+            text = stringResource(
+                id = R.string.missing_usage_access_drawer_sort_desc,
+                stringResource(id = R.string.derived_app_name),
+            ),
+            isPermanentlyDenied = true,
+            onConfirm = {},
+            onDismiss = {
+                showPermissionDialog = false
+                pendingSortMode = null
+            },
+            onGoToSettings = {
+                showPermissionDialog = false
+                val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                }
+                try {
+                    context.startActivity(intent)
+                } catch (_: Exception) {
+                    try {
+                        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    } catch (_: Exception) {}
+                }
+            },
+        )
     }
 }
 

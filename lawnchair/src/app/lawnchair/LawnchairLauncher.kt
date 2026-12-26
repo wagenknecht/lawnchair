@@ -32,6 +32,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairApp.Companion.showQuickstepWarningIfNecessary
+import app.lawnchair.allapps.LawnchairAlphabeticalAppsList
 import app.lawnchair.blur.canBlurLauncherSurfaces
 import app.lawnchair.compat.LawnchairQuickstepCompat
 import app.lawnchair.data.AppDatabase
@@ -179,6 +180,16 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
     }
 
+    private val refreshDrawerUsageStatsListener = object : StateManager.StateListener<LauncherState> {
+        override fun onStateTransitionStart(toState: LauncherState) {
+            if (toState is AllAppsState && mAppsView != null) {
+                (mAppsView.personalAppList as? LawnchairAlphabeticalAppsList<*>)?.refreshUsageStats()
+                (mAppsView.workAppList as? LawnchairAlphabeticalAppsList<*>)?.refreshUsageStats()
+            }
+        }
+        override fun onStateTransitionComplete(finalState: LauncherState) {}
+    }
+
     private lateinit var colorScheme: ColorScheme
     private var hasBackGesture = false
 
@@ -194,6 +205,7 @@ class LawnchairLauncher : QuickstepLauncher() {
             defaultOverlay.setEnableFeed(enable)
         }.launchIn(scope = lifecycleScope)
         launcher.stateManager.addStateListener(clearSearchStateListener)
+        launcher.stateManager.addStateListener(refreshDrawerUsageStatsListener)
 
         // Glass & blur: the launcher blurs the static wallpaper itself, see HomeBackdrop.
         homeBackdrop = HomeBackdrop.start(this, depthController.depthBlurRadiusPx)?.also { backdrop ->
